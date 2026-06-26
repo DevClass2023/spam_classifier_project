@@ -1,0 +1,26 @@
+Django
+djangorestframework
+drf-spectacular
+django-crispy-forms
+crispy-bootstrap4
+django-bootstrap4
+psycopg2-binary
+dj-database-url
+python-decouple
+whitenoise
+gunicorn
+sentence-transformers
+scikit-learn
+numpy
+nltk
+pandas
+optuna
+xgboost
+imbalanced-learn
+joblib
+# OCR for image/PDF spam attachments
+pdfminer.six
+pytesseract
+Pillow
+# Language detection for multilingual emails
+langdetect

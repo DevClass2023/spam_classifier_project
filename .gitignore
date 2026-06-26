@@ -1,0 +1,43 @@
+
+# Virtual environment
+/venv/
+/env/
+/.venv/
+
+# Environment variables and sensitive data
+.env
+.env.*
+db.sqlite3
+/etc/postfix/sasl_passwd
+/etc/postfix/sasl_passwd.db
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Django
+/media/
+/static/
+/staticfiles/
+/models/
+
+# ML model files (too large for GitHub — store separately)
+ml_service/models/*.pkl
+ml_service/models/*.joblib
+
+# Training data (too large for GitHub)
+data/
+
+# Logs
+*.log
+spam_classifier.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/

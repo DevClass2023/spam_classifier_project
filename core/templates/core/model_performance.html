@@ -1,0 +1,313 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Model Performance{% endblock %}
+
+{% block extra_head %}
+<style>
+    .perf-hero {
+        background: linear-gradient(135deg, #0a0a0a 0%, #111827 100%);
+        border-radius: 16px;
+        padding: 1.75rem 2rem;
+        margin-bottom: 1.5rem;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    .perf-hero h1 { font-size: 1.375rem; font-weight: 800; color: #fff; margin: 0 0 .3rem; }
+    .perf-hero p  { color: rgba(255,255,255,.6); font-size: .875rem; margin: 0; }
+
+    .model-info-card {
+        background: linear-gradient(135deg, #0a0a0a 0%, #111827 100%);
+        border-radius: 14px;
+        padding: 1.5rem 2rem;
+        margin-bottom: 1.5rem;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 2rem;
+    }
+    .model-info-item p { font-size: .75rem; color: rgba(255,255,255,.5); margin-bottom: .2rem; text-transform: uppercase; letter-spacing: .05em; }
+    .model-info-item strong { font-size: .9375rem; color: #fff; font-weight: 600; }
+
+    .model-badge {
+        background: rgba(16,185,129,.15);
+        border: 1px solid rgba(16,185,129,.3);
+        color: #6ee7b7;
+        padding: .2rem .65rem;
+        border-radius: 999px;
+        font-size: .75rem;
+        font-weight: 600;
+        margin-left: .5rem;
+    }
+
+    .seg-progress {
+        height: 10px;
+        background: #f1f5f9;
+        border-radius: 999px;
+        overflow: hidden;
+        margin: .4rem 0 .75rem;
+    }
+    .seg-progress .bar { height: 100%; border-radius: 999px; transition: width .6s ease; }
+
+    .retrain-card {
+        background: linear-gradient(135deg, #fffbeb, #fef3c7);
+        border: 1.5px solid #fde68a;
+        border-radius: 14px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    .retrain-card h5 { color: #92400e; font-weight: 700; margin-bottom: .75rem; }
+
+    .code-block {
+        background: #1e293b;
+        color: #6ee7b7;
+        border-radius: 8px;
+        padding: .75rem 1rem;
+        font-size: .8125rem;
+        font-family: 'Fira Code', 'Consolas', monospace;
+        margin: .5rem 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Hero -->
+<div class="perf-hero animate-in">
+    <div>
+        <h1><i class="fas fa-chart-line mr-2" style="color:#6ee7b7;"></i>Model Performance</h1>
+        <p>Live field accuracy, correction tracking, and active learning dashboard.</p>
+    </div>
+    <a href="{% url 'dashboard' %}" class="btn btn-sm"
+       style="background:rgba(255,255,255,.08);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.15);border-radius:8px;">
+        <i class="fas fa-arrow-left mr-1"></i> Dashboard
+    </a>
+</div>
+
+<!-- Deployed Model Info -->
+<div class="model-info-card animate-in" style="animation-delay:.05s;">
+    <div style="width:48px;height:48px;background:rgba(16,185,129,.15);border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:1.25rem;color:#6ee7b7;flex-shrink:0;">
+        <i class="fas fa-microchip"></i>
+    </div>
+    <div class="model-info-item">
+        <p>Model File</p>
+        <strong>{{ model_name }} <span class="model-badge">Active</span></strong>
+    </div>
+    <div class="model-info-item">
+        <p>Classifier</p>
+        <strong>{{ classifier_type }}</strong>
+    </div>
+    <div class="model-info-item">
+        <p>Loaded At (UTC)</p>
+        <strong>{{ loaded_at }}</strong>
+    </div>
+    <div class="model-info-item">
+        <p>Training Accuracy</p>
+        <strong style="color:#6ee7b7;">98.0% F1</strong>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="stat-card total animate-in" style="animation-delay:.08s;">
+            <div class="stat-icon indigo"><i class="fas fa-envelope"></i></div>
+            <div class="stat-value">{{ total_classifications }}</div>
+            <div class="stat-label">Total Classifications</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card ham-card animate-in" style="animation-delay:.11s;">
+            <div class="stat-icon green"><i class="fas fa-bullseye"></i></div>
+            <div class="stat-value" style="color:#16a34a;">
+                {% if field_accuracy %}{{ field_accuracy }}%{% else %}N/A{% endif %}
+            </div>
+            <div class="stat-label">
+                Field Accuracy
+                <div style="font-size:.73rem;color:#94a3b8;margin-top:.2rem;">
+                    {{ correct_count }} / {{ total_feedback }} verified
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card spam-card animate-in" style="animation-delay:.14s;">
+            <div class="stat-icon red"><i class="fas fa-rotate"></i></div>
+            <div class="stat-value" style="color:#dc2626;">{{ incorrect_count }}</div>
+            <div class="stat-label">
+                Corrections Collected
+                <div style="font-size:.73rem;color:#94a3b8;margin-top:.2rem;">
+                    Threshold: {{ correction_threshold }}
+                    {% if incorrect_count >= correction_threshold %}
+                        <span style="color:#d97706;font-weight:700;"> — READY</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card neutral animate-in" style="animation-delay:.17s;">
+            <div class="stat-icon blue"><i class="fas fa-comment-dots"></i></div>
+            <div class="stat-value" style="color:#2563eb;">{{ feedback_rate }}%</div>
+            <div class="stat-label">
+                Feedback Rate
+                <div style="font-size:.73rem;color:#94a3b8;margin-top:.2rem;">
+                    {{ total_feedback }} / {{ total_classifications }} responded
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Source & Label Breakdown -->
+<div class="row mb-4">
+    <div class="col-md-6 mb-3">
+        <div class="sg-card animate-in" style="animation-delay:.2s;">
+            <div class="sg-card-header">
+                <span style="width:28px;height:28px;background:#ecfdf5;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.75rem;color:#059669;">
+                    <i class="fas fa-robot"></i>
+                </span>
+                Prediction Source
+            </div>
+            <div class="sg-card-body">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span style="font-size:.875rem;color:#374151;display:flex;align-items:center;gap:.4rem;">
+                        <i class="fas fa-robot text-primary"></i> AI Model
+                    </span>
+                    <strong style="font-size:.9rem;">{{ ml_count }}</strong>
+                </div>
+                <div class="seg-progress">
+                    {% if total_classifications %}
+                    <div class="bar" style="width:{% widthratio ml_count total_classifications 100 %}%;background:linear-gradient(90deg,#10b981,#059669);"></div>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span style="font-size:.875rem;color:#374151;display:flex;align-items:center;gap:.4rem;">
+                        <i class="fas fa-filter" style="color:#0369a1;"></i> Filter Rules
+                    </span>
+                    <strong style="font-size:.9rem;">{{ rule_count }}</strong>
+                </div>
+                <div class="seg-progress">
+                    {% if total_classifications %}
+                    <div class="bar" style="width:{% widthratio rule_count total_classifications 100 %}%;background:linear-gradient(90deg,#0369a1,#0ea5e9);"></div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <div class="sg-card animate-in" style="animation-delay:.23s;">
+            <div class="sg-card-header">
+                <span style="width:28px;height:28px;background:#f0fdf4;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.75rem;color:#16a34a;">
+                    <i class="fas fa-tags"></i>
+                </span>
+                Label Breakdown
+            </div>
+            <div class="sg-card-body">
+                {% for lc in label_counts %}
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="sg-badge {% if lc.classified_as == 'spam' %}spam{% else %}ham{% endif %}" style="font-size:.78rem;">
+                        {% if lc.classified_as == 'spam' %}
+                            <i class="fas fa-triangle-exclamation"></i>
+                        {% else %}
+                            <i class="fas fa-circle-check"></i>
+                        {% endif %}
+                        {{ lc.classified_as|upper }}
+                    </span>
+                    <strong style="font-size:.9rem;">{{ lc.count }}</strong>
+                </div>
+                <div class="seg-progress">
+                    {% if total_classifications %}
+                    <div class="bar" style="width:{% widthratio lc.count total_classifications 100 %}%;background:{% if lc.classified_as == 'spam' %}linear-gradient(90deg,#dc2626,#ef4444){% else %}linear-gradient(90deg,#16a34a,#22c55e){% endif %};"></div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Active Learning Alert -->
+{% if incorrect_count >= correction_threshold %}
+<div class="retrain-card animate-in" style="animation-delay:.25s;">
+    <h5><i class="fas fa-rotate mr-2"></i>Active Learning: Retrain Recommended</h5>
+    <p style="color:#78350f;font-size:.9rem;margin-bottom:1rem;">
+        <strong>{{ incorrect_count }}</strong> user corrections accumulated
+        (threshold: {{ correction_threshold }}). The model should be retrained now.
+    </p>
+    <p style="font-size:.8125rem;font-weight:600;color:#78350f;margin-bottom:.25rem;">Step 1 — Export corrections:</p>
+    <div class="code-block">python manage.py retrain_from_feedback --output corrections.csv</div>
+    <p style="font-size:.8125rem;font-weight:600;color:#78350f;margin-bottom:.25rem;margin-top:.75rem;">Step 2 — Retrain:</p>
+    <div class="code-block">python scripts/retrain_model.py --corrections corrections.csv</div>
+    <p style="font-size:.8rem;color:#92400e;margin-top:.75rem;margin-bottom:0;">Then restart Django to load the new model automatically.</p>
+</div>
+{% endif %}
+
+<!-- Recent Corrections -->
+<div class="sg-card animate-in" style="animation-delay:.28s;">
+    <div class="sg-card-header">
+        <span style="width:28px;height:28px;background:#fef2f2;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.75rem;color:#dc2626;">
+            <i class="fas fa-times"></i>
+        </span>
+        Recent Wrong Predictions
+        <span class="ml-auto" style="background:#fef2f2;color:#dc2626;font-size:.75rem;font-weight:600;padding:.2rem .65rem;border-radius:999px;border:1px solid #fca5a5;">
+            {{ incorrect_count }} total
+        </span>
+    </div>
+
+    {% if recent_corrections %}
+    <div class="table-responsive">
+        <table class="sg-table">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Email Snippet</th>
+                    <th>Model Said</th>
+                    <th>Should Be</th>
+                    <th>Comment</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fb in recent_corrections %}
+                <tr>
+                    <td style="white-space:nowrap;font-size:.8rem;color:#64748b;">
+                        {{ fb.feedback_timestamp|date:"M d, H:i" }}
+                    </td>
+                    <td style="font-size:.875rem;max-width:250px;">{{ fb.classification.email_text|truncatechars:65 }}</td>
+                    <td>
+                        <span class="sg-badge {% if fb.classification.classified_as == 'spam' %}spam{% else %}ham{% endif %}">
+                            {{ fb.classification.classified_as|upper }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="sg-badge {% if fb.classification.classified_as == 'spam' %}ham{% else %}spam{% endif %}">
+                            {% if fb.classification.classified_as == 'spam' %}HAM{% else %}SPAM{% endif %}
+                        </span>
+                    </td>
+                    <td style="font-size:.8rem;color:#64748b;">
+                        {{ fb.user_comment|default:"—"|truncatechars:40 }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="sg-card-body text-center py-4">
+        <div style="font-size:1.75rem;color:#22c55e;margin-bottom:.75rem;">
+            <i class="fas fa-party-horn"></i>
+        </div>
+        <h6 style="color:#15803d;font-weight:700;margin-bottom:.3rem;">Perfect accuracy so far!</h6>
+        <p style="color:#64748b;font-size:.875rem;margin:0;">No corrections yet — the model is performing well.</p>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.log
+db.sqlite3
+staticfiles/
+.env
+.venv/
+venv/
+.git/
+ml_service/models/
+notebooks/
+scripts/
+.DS_Store

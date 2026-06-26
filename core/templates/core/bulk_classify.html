@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Bulk Classify{% endblock %}
+
+{% block extra_head %}
+<style>
+    .bulk-hero {
+        background: linear-gradient(135deg, #0a0a0a 0%, #111827 100%);
+        border-radius: 16px; padding: 1.75rem 2rem; margin-bottom: 1.5rem;
+        color: #fff; display: flex; align-items: center;
+        justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+    }
+    .bulk-hero h1 { font-size: 1.375rem; font-weight: 800; margin: 0 0 .3rem; }
+    .bulk-hero p  { color: rgba(255,255,255,.6); font-size: .875rem; margin: 0; }
+
+    .drop-zone {
+        border: 2px dashed #a7f3d0; border-radius: 14px;
+        padding: 2.5rem; text-align: center; background: #f8fffe;
+        transition: all .2s; cursor: pointer;
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+        border-color: #10b981; background: #ecfdf5;
+    }
+    .drop-icon { font-size: 2.5rem; color: #10b981; margin-bottom: .75rem; }
+    .drop-label { font-size: .9375rem; font-weight: 600; color: #374151; margin-bottom: .4rem; }
+    .drop-sub   { font-size: .8125rem; color: #64748b; }
+
+    .format-card {
+        background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
+        border: 1.5px solid #a7f3d0; border-radius: 12px;
+        padding: 1.25rem 1.5rem; margin-top: 1.25rem;
+    }
+    .format-card h6 { font-size: .875rem; font-weight: 700; color: #065f46; margin-bottom: .75rem; }
+
+    .result-spam { background: #fef2f2; }
+    .result-ham  { background: #f0fdf4; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="bulk-hero animate-in">
+    <div>
+        <h1><i class="fas fa-layer-group mr-2" style="color:#6ee7b7;"></i>Bulk Email Classifier</h1>
+        <p>Upload a CSV of emails — classify up to 500 at once and download results.</p>
+    </div>
+    <a href="{% url 'dashboard' %}" class="btn btn-sm"
+       style="background:rgba(255,255,255,.08);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.15);border-radius:8px;">
+        <i class="fas fa-arrow-left mr-1"></i> Dashboard
+    </a>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show animate-in mb-3">
+        {{ message }}
+        <button type="button" class="close" data-dismiss="alert"><i class="fas fa-times"></i></button>
+    </div>
+    {% endfor %}
+{% endif %}
+
+{% if error %}
+<div class="alert alert-danger animate-in mb-3">
+    <i class="fas fa-circle-xmark mr-2"></i>{{ error }}
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-lg-5 mb-4">
+        <div class="sg-card animate-in" style="animation-delay:.05s;">
+            <div class="sg-card-header">
+                <span style="width:30px;height:30px;background:#ecfdf5;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#059669;font-size:.8rem;">
+                    <i class="fas fa-file-csv"></i>
+                </span>
+                Upload CSV File
+            </div>
+            <div class="sg-card-body">
+                <form method="post" enctype="multipart/form-data" id="uploadForm">
+                    {% csrf_token %}
+
+                    <div class="drop-zone" id="dropZone" onclick="document.getElementById('csvFile').click()">
+                        <div class="drop-icon"><i class="fas fa-file-arrow-up"></i></div>
+                        <div class="drop-label" id="dropLabel">Click or drag & drop CSV file</div>
+                        <div class="drop-sub">Max 5 MB · Up to 500 emails</div>
+                        <input type="file" name="csv_file" id="csvFile" accept=".csv"
+                               style="display:none;" onchange="onFileSelected(this)">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block mt-3" id="classifyBtn" disabled>
+                        <i class="fas fa-bolt mr-1"></i> Classify Emails
+                    </button>
+                </form>
+
+                {% if results %}
+                <form method="post" enctype="multipart/form-data" class="mt-2" id="downloadForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="download" value="1">
+                    <input type="hidden" name="csv_file" value="">
+                    <button type="button" class="btn btn-outline-primary btn-block" onclick="downloadResults()">
+                        <i class="fas fa-download mr-1"></i> Download Results CSV
+                    </button>
+                </form>
+                {% endif %}
+
+                <div class="format-card">
+                    <h6><i class="fas fa-circle-info mr-1"></i> Expected CSV Format</h6>
+                    <p style="font-size:.8125rem;color:#374151;margin-bottom:.5rem;">
+                        Include a column named one of:<br>
+                        <code>email_text</code>, <code>text</code>, <code>body</code>, <code>email</code>, <code>content</code>
+                    </p>
+                    <p style="font-size:.8125rem;color:#374151;margin-bottom:.5rem;">
+                        Example:
+                    </p>
+                    <pre style="background:#1e293b;color:#6ee7b7;border-radius:8px;padding:.75rem;font-size:.775rem;margin:0;">email_text
+"Subject: Win prize! Click now..."
+"Hi team, meeting at 3pm Thursday"
+"URGENT: Account suspended!"</pre>
+                    <p style="font-size:.775rem;color:#64748b;margin:0;margin-top:.5rem;">
+                        If no matching column is found, the first column is used.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results -->
+    <div class="col-lg-7 mb-4">
+        {% if results %}
+        <div class="sg-card animate-in" style="animation-delay:.05s;">
+            <div class="sg-card-header">
+                <span style="width:28px;height:28px;background:#ecfdf5;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.75rem;color:#059669;">
+                    <i class="fas fa-list-check"></i>
+                </span>
+                Results — {{ results|length }} email(s) classified
+                {% with spam_count=results|length %}
+                <span class="ml-auto" style="font-size:.8rem;font-weight:400;color:#64748b;">
+                    {% for r in results %}{% if r.prediction == 'spam' %}{% with x=forloop.counter %}{% endwith %}{% endif %}{% endfor %}
+                    {{ file_name }}
+                </span>
+                {% endwith %}
+            </div>
+            <div class="table-responsive">
+                <table class="sg-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Email Snippet</th>
+                            <th>Verdict</th>
+                            <th>Confidence</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in results %}
+                        <tr class="{% if r.prediction == 'spam' %}result-spam{% else %}result-ham{% endif %}">
+                            <td style="color:#64748b;font-size:.8rem;white-space:nowrap;">{{ r.row }}</td>
+                            <td style="font-size:.8rem;max-width:280px;color:#374151;">{{ r.snippet }}</td>
+                            <td>
+                                <span class="sg-badge {% if r.prediction == 'spam' %}spam{% else %}ham{% endif %}">
+                                    {% if r.prediction == 'spam' %}
+                                        <i class="fas fa-triangle-exclamation"></i>
+                                    {% else %}
+                                        <i class="fas fa-circle-check"></i>
+                                    {% endif %}
+                                    {{ r.prediction|upper }}
+                                </span>
+                            </td>
+                            <td style="font-size:.8rem;color:#64748b;">{{ r.confidence }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="sg-card animate-in d-flex align-items-center justify-content-center"
+             style="animation-delay:.05s;min-height:300px;">
+            <div class="text-center" style="padding:2rem;">
+                <div style="font-size:3rem;color:#a7f3d0;margin-bottom:1rem;">
+                    <i class="fas fa-layer-group"></i>
+                </div>
+                <h5 style="font-weight:700;color:#374151;margin-bottom:.5rem;">Upload a CSV to begin</h5>
+                <p style="color:#64748b;font-size:.9rem;margin:0;">
+                    Results appear here after classification.
+                </p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+const dropZone  = document.getElementById('dropZone');
+const fileInput = document.getElementById('csvFile');
+const dropLabel = document.getElementById('dropLabel');
+const classifyBtn = document.getElementById('classifyBtn');
+
+function onFileSelected(input) {
+    if (input.files.length) {
+        dropLabel.textContent = input.files[0].name;
+        classifyBtn.disabled = false;
+    }
+}
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        fileInput.files = dt.files;
+        onFileSelected(fileInput);
+    }
+});
+
+function downloadResults() {
+    const form = document.getElementById('uploadForm');
+    const hiddenDownload = document.createElement('input');
+    hiddenDownload.type = 'hidden';
+    hiddenDownload.name = 'download';
+    hiddenDownload.value = '1';
+    form.appendChild(hiddenDownload);
+    form.submit();
+    form.removeChild(hiddenDownload);
+}
+</script>
+{% endblock %}

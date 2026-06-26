@@ -1,0 +1,291 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}IMAP Scanner{% endblock %}
+
+{% block extra_head %}
+<style>
+    .imap-hero {
+        background: linear-gradient(135deg, #0a0a0a 0%, #111827 100%);
+        border-radius: 16px; padding: 1.75rem 2rem; margin-bottom: 1.5rem;
+        color: #fff; display: flex; align-items: center;
+        justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+    }
+    .imap-hero h1 { font-size: 1.375rem; font-weight: 800; color: #fff; margin: 0 0 .3rem; }
+    .imap-hero p  { color: rgba(255,255,255,.6); font-size: .875rem; margin: 0; }
+
+    .provider-card {
+        background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px;
+        padding: .75rem 1rem; margin-bottom: .5rem; display: flex; align-items: center;
+        gap: .75rem; font-size: .875rem; color: #374151; font-weight: 500;
+    }
+    .provider-icon { font-size: 1.25rem; width: 32px; text-align: center; }
+
+    .app-pass-box {
+        background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
+        border: 1.5px solid #a7f3d0; border-radius: 12px; padding: 1rem 1.25rem;
+        margin-top: 1rem; font-size: .8125rem; color: #065f46;
+    }
+    .app-pass-box strong { display: block; margin-bottom: .4rem; font-size: .875rem; }
+    .app-pass-box ol { margin: 0; padding-left: 1.25rem; }
+    .app-pass-box li { margin-bottom: .3rem; }
+
+    .scan-result-row { font-size: .875rem; }
+    .scan-result-row td { padding: .75rem 1rem; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+
+    .connected-badge {
+        display: inline-flex; align-items: center; gap: .4rem;
+        background: #ecfdf5; color: #059669;
+        border: 1px solid #a7f3d0; border-radius: 999px;
+        font-size: .8rem; font-weight: 600; padding: .2rem .75rem;
+    }
+    .disconnected-badge {
+        display: inline-flex; align-items: center; gap: .4rem;
+        background: #fef2f2; color: #dc2626;
+        border: 1px solid #fca5a5; border-radius: 999px;
+        font-size: .8rem; font-weight: 600; padding: .2rem .75rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="imap-hero animate-in">
+    <div>
+        <h1><i class="fas fa-inbox mr-2" style="color:#6ee7b7;"></i>IMAP Auto-Scanner</h1>
+        <p>Connect your inbox — SpamGuard AI scans and classifies emails automatically.</p>
+    </div>
+    <div class="d-flex" style="gap:.5rem;align-items:center;">
+        {% if imap_account %}
+            <span class="connected-badge"><i class="fas fa-circle-check"></i> Connected</span>
+        {% else %}
+            <span class="disconnected-badge"><i class="fas fa-circle-xmark"></i> Not connected</span>
+        {% endif %}
+        <a href="{% url 'dashboard' %}" class="btn btn-sm"
+           style="background:rgba(255,255,255,.08);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.15);border-radius:8px;">
+            <i class="fas fa-arrow-left mr-1"></i> Dashboard
+        </a>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show animate-in mb-3">
+        {{ message }}
+        <button type="button" class="close" data-dismiss="alert"><i class="fas fa-times"></i></button>
+    </div>
+    {% endfor %}
+{% endif %}
+
+<div class="row">
+    <!-- Config Card -->
+    <div class="col-lg-5 mb-4">
+        <div class="sg-card animate-in" style="animation-delay:.05s;">
+            <div class="sg-card-header">
+                <span style="width:30px;height:30px;background:#ecfdf5;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#059669;font-size:.8rem;">
+                    <i class="fas fa-plug"></i>
+                </span>
+                IMAP Configuration
+            </div>
+            <div class="sg-card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="save">
+
+                    <div class="form-group mb-3">
+                        <label style="font-size:.8125rem;font-weight:600;color:#374151;display:block;margin-bottom:.4rem;">Email Provider</label>
+                        {{ form.provider }}
+                    </div>
+                    <div class="form-group mb-3">
+                        <label style="font-size:.8125rem;font-weight:600;color:#374151;display:block;margin-bottom:.4rem;">Email Address</label>
+                        {{ form.username }}
+                    </div>
+                    <div class="form-group mb-3">
+                        <label style="font-size:.8125rem;font-weight:600;color:#374151;display:block;margin-bottom:.4rem;">App Password</label>
+                        {{ form.password }}
+                        <small class="text-muted d-block mt-1" style="font-size:.775rem;">
+                            <i class="fas fa-lock mr-1"></i>Use an App Password, <strong>not</strong> your regular login password.
+                        </small>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label style="font-size:.8125rem;font-weight:600;color:#374151;display:block;margin-bottom:.4rem;">Folder</label>
+                        {{ form.folder }}
+                    </div>
+                    <div class="form-group mb-3 d-flex align-items-center" style="gap:.6rem;">
+                        <div class="custom-control custom-switch">
+                            {{ form.scan_unread_only }}
+                            <label class="custom-control-label" for="{{ form.scan_unread_only.id_for_label }}"
+                                   style="font-size:.875rem;font-weight:500;color:#374151;">
+                                Scan unread emails only
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="customFields" style="display:none;">
+                        <div class="form-group mb-3">
+                            <label style="font-size:.8125rem;font-weight:600;color:#374151;display:block;margin-bottom:.4rem;">IMAP Host</label>
+                            {{ form.imap_host }}
+                        </div>
+                        <div class="form-group mb-3">
+                            <label style="font-size:.8125rem;font-weight:600;color:#374151;display:block;margin-bottom:.4rem;">IMAP Port</label>
+                            {{ form.imap_port }}
+                        </div>
+                    </div>
+
+                    <div class="d-flex" style="gap:.5rem;margin-top:1rem;">
+                        <button type="submit" class="btn btn-primary flex-fill">
+                            <i class="fas fa-save mr-1"></i> Save Settings
+                        </button>
+                        {% if imap_account %}
+                        <button type="submit" form="scanForm" class="btn btn-outline-primary flex-fill">
+                            <i class="fas fa-rotate mr-1"></i> Scan Now
+                        </button>
+                        {% endif %}
+                    </div>
+                </form>
+
+                {% if imap_account %}
+                <form id="scanForm" method="post" style="display:none;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="scan">
+                </form>
+                <form method="post" onsubmit="return confirm('Disconnect this IMAP account?')" class="mt-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete">
+                    <button type="submit" class="btn btn-sm btn-block"
+                            style="background:#fef2f2;color:#dc2626;border:1px solid #fca5a5;border-radius:8px;">
+                        <i class="fas fa-unlink mr-1"></i> Disconnect Account
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- App Password Help -->
+        <div class="app-pass-box animate-in" style="animation-delay:.1s;">
+            <strong><i class="fas fa-circle-info mr-1"></i> How to get an App Password</strong>
+            <strong style="color:#059669;margin-top:.6rem;display:block;">Gmail:</strong>
+            <ol>
+                <li>Go to <strong>myaccount.google.com → Security</strong></li>
+                <li>Enable <strong>2-Step Verification</strong></li>
+                <li>Search <strong>"App passwords"</strong> → Select app: Mail</li>
+                <li>Copy the 16-character password and paste above</li>
+            </ol>
+            <strong style="color:#059669;margin-top:.75rem;display:block;">Outlook:</strong>
+            <ol>
+                <li>Go to <strong>account.microsoft.com → Security</strong></li>
+                <li>Enable <strong>Two-step verification</strong></li>
+                <li>Under <strong>Advanced security</strong> → Create app password</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- Scan Results / History -->
+    <div class="col-lg-7 mb-4">
+        {% if scan_results %}
+        <div class="sg-card animate-in mb-3" style="border-color:#a7f3d0;">
+            <div class="sg-card-header" style="background:#ecfdf5;">
+                <span style="width:28px;height:28px;background:#10b981;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.75rem;color:#fff;">
+                    <i class="fas fa-check"></i>
+                </span>
+                Scan Results — {{ scan_results|length }} new email(s) classified
+            </div>
+            <div class="table-responsive">
+                <table class="sg-table">
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>From</th>
+                            <th>Verdict</th>
+                            <th>Conf.</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in scan_results %}
+                        <tr class="scan-result-row">
+                            <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ r.subject }}</td>
+                            <td style="color:#64748b;font-size:.8rem;">{{ r.from_addr }}</td>
+                            <td>
+                                <span class="sg-badge {% if r.prediction == 'spam' %}spam{% else %}ham{% endif %}">
+                                    {% if r.prediction == 'spam' %}<i class="fas fa-triangle-exclamation"></i>{% else %}<i class="fas fa-circle-check"></i>{% endif %}
+                                    {{ r.prediction|upper }}
+                                </span>
+                            </td>
+                            <td style="color:#64748b;font-size:.8rem;">{{ r.confidence }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Recent IMAP History -->
+        <div class="sg-card animate-in" style="animation-delay:.08s;">
+            <div class="sg-card-header">
+                <span style="width:28px;height:28px;background:#ecfdf5;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.75rem;color:#059669;">
+                    <i class="fas fa-clock-rotate-left"></i>
+                </span>
+                Recent Auto-Scanned Emails
+                <span class="ml-auto" style="font-size:.8rem;font-weight:400;color:#64748b;">
+                    Last 30 entries
+                </span>
+            </div>
+
+            {% if recent_imap %}
+            <div class="table-responsive">
+                <table class="sg-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Snippet</th>
+                            <th>Verdict</th>
+                            <th>Confidence</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in recent_imap %}
+                        <tr>
+                            <td style="white-space:nowrap;color:#64748b;font-size:.8rem;">{{ c.timestamp|date:"M d, H:i" }}</td>
+                            <td style="max-width:260px;font-size:.875rem;color:#374151;">{{ c.email_text|truncatechars:70 }}</td>
+                            <td>
+                                <span class="sg-badge {% if c.classified_as == 'spam' %}spam{% else %}ham{% endif %}">
+                                    {{ c.classified_as|upper }}
+                                </span>
+                            </td>
+                            <td style="font-size:.8rem;color:#64748b;">
+                                {% if c.prediction_confidence %}{{ c.prediction_confidence|floatformat:0 }}%{% else %}—{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="sg-card-body text-center py-5">
+                <div style="width:64px;height:64px;background:#ecfdf5;border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;font-size:1.5rem;color:#059669;">
+                    <i class="fas fa-inbox"></i>
+                </div>
+                <h6 style="color:#374151;font-weight:700;margin-bottom:.4rem;">No auto-scanned emails yet</h6>
+                <p style="color:#64748b;font-size:.875rem;margin:0;">
+                    Connect your inbox and click <strong>Scan Now</strong> to start.
+                </p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+// Show/hide custom IMAP fields based on provider selection
+const providerSel = document.getElementById('{{ form.provider.id_for_label }}');
+const customDiv   = document.getElementById('customFields');
+function toggleCustom() {
+    customDiv.style.display = providerSel.value === 'custom' ? 'block' : 'none';
+}
+if (providerSel) {
+    providerSel.addEventListener('change', toggleCustom);
+    toggleCustom();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SpamGuard AI{% endblock %}</title>
+
+    {% load bootstrap4 %}
+    {% load static %}
+
+    {% bootstrap_css %}
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous">
+
+    <style>
+        :root {
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --primary-light: #ecfdf5;
+            --danger: #dc2626;
+            --danger-light: #fef2f2;
+            --success: #10b981;
+            --success-light: #ecfdf5;
+            --warning: #f59e0b;
+            --warning-light: #fffbeb;
+            --dark: #0a0a0a;
+            --dark-2: #111827;
+            --gray: #6b7280;
+            --gray-light: #f3f4f6;
+            --border: #e5e7eb;
+            --text: #111827;
+            --text-muted: #6b7280;
+            --surface: #ffffff;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+            --shadow: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -1px rgba(0,0,0,.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -2px rgba(0,0,0,.05);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --radius-lg: 16px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f9fafb;
+            color: var(--text);
+            padding-top: 68px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── Navbar ────────────────────────────────── */
+        .sg-navbar {
+            background: #0a0a0a;
+            border-bottom: 1px solid rgba(255,255,255,.05);
+            padding: .75rem 1.5rem;
+            box-shadow: 0 2px 20px rgba(0,0,0,.25);
+        }
+
+        .sg-navbar .navbar-brand {
+            font-weight: 800;
+            font-size: 1.25rem;
+            letter-spacing: -.3px;
+            color: #fff !important;
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+        }
+
+        .brand-shield {
+            width: 34px;
+            height: 34px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .9rem;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .sg-navbar .nav-link {
+            color: rgba(255,255,255,.75) !important;
+            font-weight: 500;
+            font-size: .875rem;
+            padding: .45rem .85rem !important;
+            border-radius: 8px;
+            transition: all .2s;
+            display: flex;
+            align-items: center;
+            gap: .4rem;
+        }
+
+        .sg-navbar .nav-link:hover,
+        .sg-navbar .nav-item.active .nav-link {
+            color: #fff !important;
+            background: rgba(255,255,255,.1);
+        }
+
+        .sg-navbar .nav-item.active .nav-link {
+            background: rgba(16,185,129,.2);
+            color: #6ee7b7 !important;
+        }
+
+        .sg-navbar .dropdown-menu {
+            background: #1a1a1a;
+            border: 1px solid rgba(255,255,255,.08);
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow-lg);
+            min-width: 180px;
+        }
+
+        .sg-navbar .dropdown-item {
+            color: rgba(255,255,255,.8);
+            font-size: .875rem;
+            padding: .5rem 1rem;
+            border-radius: 6px;
+            margin: 2px 4px;
+            transition: all .15s;
+        }
+
+        .sg-navbar .dropdown-item:hover { background: rgba(255,255,255,.08); color: #fff; }
+        .sg-navbar .dropdown-divider { border-color: rgba(255,255,255,.08); }
+
+        .nav-badge-pill {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff;
+            font-size: .7rem;
+            padding: .15rem .5rem;
+            border-radius: 999px;
+            font-weight: 600;
+            margin-left: .25rem;
+        }
+
+        .user-avatar {
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .7rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        /* ── Page wrapper ───────────────────────────── */
+        .page-wrapper {
+            min-height: calc(100vh - 68px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .content-area {
+            flex: 1;
+            padding: 2rem 0;
+        }
+
+        /* ── Cards ──────────────────────────────────── */
+        .sg-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            transition: box-shadow .2s, transform .2s;
+        }
+
+        .sg-card:hover { box-shadow: var(--shadow); }
+
+        .sg-card-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            font-weight: 600;
+            font-size: .9375rem;
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+        }
+
+        .sg-card-body { padding: 1.5rem; }
+
+        /* ── Stat cards ─────────────────────────────── */
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-sm);
+            transition: all .25s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+        }
+
+        .stat-card.total::before { background: linear-gradient(90deg, #10b981, #059669); }
+        .stat-card.spam-card::before { background: linear-gradient(90deg, #dc2626, #ef4444); }
+        .stat-card.ham-card::before { background: linear-gradient(90deg, #16a34a, #22c55e); }
+        .stat-card.neutral::before { background: linear-gradient(90deg, #0ea5e9, #38bdf8); }
+
+        .stat-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .stat-icon.indigo { background: var(--primary-light); color: var(--primary-dark); }
+        .stat-icon.red    { background: var(--danger-light);  color: var(--danger); }
+        .stat-icon.green  { background: var(--success-light); color: var(--success); }
+        .stat-icon.blue   { background: #eff6ff; color: #2563eb; }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            line-height: 1;
+            color: var(--dark);
+        }
+
+        .stat-label {
+            font-size: .8125rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-top: .25rem;
+        }
+
+        /* ── Buttons ────────────────────────────────── */
+        .btn { font-weight: 500; border-radius: 8px; transition: all .2s; font-size: .875rem; }
+        .btn-primary {
+            background: linear-gradient(135deg, #10b981, #059669);
+            border: none;
+            box-shadow: 0 2px 8px rgba(16,185,129,.3);
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #059669, #047857);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(16,185,129,.4);
+        }
+        .btn-primary:active { transform: translateY(0); }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #ef4444);
+            border: none;
+            box-shadow: 0 2px 8px rgba(220,38,38,.2);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #22c55e);
+            border: none;
+            box-shadow: 0 2px 8px rgba(22,163,74,.2);
+        }
+
+        .btn-outline-primary { border-color: #10b981; color: #059669; }
+        .btn-outline-primary:hover { background: #ecfdf5; color: #059669; border-color: #10b981; }
+
+        .btn-lg { padding: .75rem 1.5rem; font-size: 1rem; border-radius: 10px; }
+
+        /* ── Badges ─────────────────────────────────── */
+        .sg-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: .3rem;
+            padding: .25rem .65rem;
+            border-radius: 999px;
+            font-size: .75rem;
+            font-weight: 600;
+            letter-spacing: .02em;
+        }
+
+        .sg-badge.spam { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        .sg-badge.ham  { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+        .sg-badge.rule { background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
+        .sg-badge.pending { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+        .sg-badge.correct { background: #f0fdf4; color: #15803d; border: 1px solid #86efac; }
+        .sg-badge.incorrect { background: #fef2f2; color: #b91c1c; border: 1px solid #fca5a5; }
+
+        /* ── Forms ──────────────────────────────────── */
+        .form-control {
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            padding: .6rem 1rem;
+            font-size: .9rem;
+            color: var(--text);
+            transition: all .2s;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .form-control:focus {
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16,185,129,.12);
+            outline: none;
+        }
+
+        .form-label, label {
+            font-weight: 500;
+            font-size: .875rem;
+            color: var(--text);
+            margin-bottom: .4rem;
+        }
+
+        /* ── Tables ─────────────────────────────────── */
+        .sg-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        .sg-table th {
+            background: #f8fafc;
+            font-size: .75rem;
+            font-weight: 600;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            padding: .85rem 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .sg-table td {
+            padding: .9rem 1rem;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: .875rem;
+            vertical-align: middle;
+        }
+        .sg-table tbody tr:hover { background: #f8fafc; }
+        .sg-table tbody tr:last-child td { border-bottom: none; }
+
+        /* ── Alerts ─────────────────────────────────── */
+        .alert {
+            border-radius: var(--radius);
+            border: none;
+            padding: 1rem 1.25rem;
+            font-size: .9rem;
+        }
+        .alert-success { background: var(--success-light); color: #15803d; border-left: 4px solid var(--success); }
+        .alert-danger  { background: var(--danger-light);  color: #b91c1c; border-left: 4px solid var(--danger); }
+        .alert-warning { background: var(--warning-light); color: #92400e; border-left: 4px solid var(--warning); }
+        .alert-info    { background: #f0f9ff; color: #0c4a6e; border-left: 4px solid #0ea5e9; }
+
+        /* ── Animations ─────────────────────────────── */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes spam-pulse {
+            0%, 100% { box-shadow: var(--shadow-sm); }
+            50%       { box-shadow: 0 0 0 6px rgba(220,38,38,.15), var(--shadow); }
+        }
+
+        .animate-in { animation: fadeInUp .35s ease both; }
+        .badge-spam-pulse { animation: spam-pulse 1.5s ease-in-out 3; }
+
+        /* ── Footer ─────────────────────────────────── */
+        .sg-footer {
+            background: var(--dark);
+            color: rgba(255,255,255,.5);
+            padding: 1.5rem 0;
+            margin-top: auto;
+            font-size: .8125rem;
+        }
+
+        .sg-footer a { color: rgba(255,255,255,.6); text-decoration: none; }
+        .sg-footer a:hover { color: #fff; }
+
+        /* ── Misc utilities ─────────────────────────── */
+        .text-primary { color: #10b981 !important; }
+        .text-muted   { color: var(--text-muted) !important; }
+        .bg-primary   { background: #10b981 !important; }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            color: var(--text-muted);
+            font-size: .8125rem;
+            margin: 1.5rem 0;
+        }
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .char-counter { font-size: .8rem; }
+        .char-counter.warn  { color: var(--warning); }
+        .char-counter.limit { color: var(--danger); }
+
+        .confidence-bar { height: 6px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+        .confidence-bar .progress-bar { border-radius: 999px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+
+        code {
+            background: #f1f5f9;
+            color: #059669;
+            padding: .15rem .4rem;
+            border-radius: 4px;
+            font-size: .85em;
+        }
+
+        /* ── Responsive ─────────────────────────────── */
+        @media (max-width: 768px) {
+            body { padding-top: 60px; }
+            .stat-value { font-size: 1.5rem; }
+        }
+    </style>
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg sg-navbar fixed-top">
+    <a class="navbar-brand" href="{% url 'dashboard' %}">
+        <span class="brand-shield"><i class="fas fa-shield-halved"></i></span>
+        SpamGuard <span style="color:#6ee7b7;">AI</span>
+    </a>
+
+    <button class="navbar-toggler border-0" type="button" data-toggle="collapse"
+            data-target="#navbarNav" style="color:rgba(255,255,255,.7);">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ml-auto align-items-lg-center" style="gap:.25rem;">
+            {% if user.is_authenticated %}
+                <li class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                    <a class="nav-link" href="{% url 'dashboard' %}">
+                        <i class="fas fa-gauge-high"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item {% if request.resolver_match.url_name == 'classify_email' %}active{% endif %}">
+                    <a class="nav-link" href="{% url 'classify_email' %}">
+                        <i class="fas fa-magnifying-glass"></i> Classify
+                    </a>
+                </li>
+                <li class="nav-item {% if request.resolver_match.url_name == 'filter_rules' %}active{% endif %}">
+                    <a class="nav-link" href="{% url 'filter_rules' %}">
+                        <i class="fas fa-filter"></i> Rules
+                    </a>
+                </li>
+                <li class="nav-item {% if request.resolver_match.url_name == 'imap_scanner' %}active{% endif %}">
+                    <a class="nav-link" href="{% url 'imap_scanner' %}">
+                        <i class="fas fa-inbox"></i> Auto-Scan
+                    </a>
+                </li>
+                <li class="nav-item {% if request.resolver_match.url_name == 'bulk_classify' %}active{% endif %}">
+                    <a class="nav-link" href="{% url 'bulk_classify' %}">
+                        <i class="fas fa-layer-group"></i> Bulk
+                    </a>
+                </li>
+                {% if user.is_staff %}
+                <li class="nav-item {% if request.resolver_match.url_name == 'model_performance' %}active{% endif %}">
+                    <a class="nav-link" href="{% url 'model_performance' %}" style="color:#6ee7b7 !important;">
+                        <i class="fas fa-chart-line"></i> Model Stats
+                    </a>
+                </li>
+                {% endif %}
+                <li class="nav-item dropdown ml-lg-2">
+                    <a class="nav-link dropdown-toggle" href="#" id="userDropdown"
+                       role="button" data-toggle="dropdown" style="display:flex;align-items:center;gap:.5rem;">
+                        <span class="user-avatar">{{ user.username|slice:":1"|upper }}</span>
+                        <span>{{ user.username }}</span>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right">
+                        <a class="dropdown-item" href="{% url 'imap_scanner' %}">
+                            <i class="fas fa-inbox mr-2" style="width:16px;"></i>IMAP Scanner
+                        </a>
+                        <a class="dropdown-item" href="{% url 'bulk_classify' %}">
+                            <i class="fas fa-layer-group mr-2" style="width:16px;"></i>Bulk Classify
+                        </a>
+                        <a class="dropdown-item" href="{% url 'export_history' %}">
+                            <i class="fas fa-download mr-2" style="width:16px;"></i>Export History
+                        </a>
+                        <a class="dropdown-item" href="{% url 'filter_rules' %}">
+                            <i class="fas fa-filter mr-2" style="width:16px;"></i>Filter Rules
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item" href="{% url 'logout' %}" style="color:#f87171;">
+                            <i class="fas fa-right-from-bracket mr-2" style="width:16px;"></i>Logout
+                        </a>
+                    </div>
+                </li>
+            {% else %}
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'login' %}">
+                        <i class="fas fa-right-to-bracket"></i> Login
+                    </a>
+                </li>
+                <li class="nav-item ml-lg-1">
+                    <a class="nav-link" href="{% url 'register' %}"
+                       style="background:rgba(16,185,129,.25);color:#6ee7b7 !important;border:1px solid rgba(16,185,129,.3);border-radius:8px;">
+                        <i class="fas fa-user-plus"></i> Register
+                    </a>
+                </li>
+            {% endif %}
+        </ul>
+    </div>
+</nav>
+
+<div class="page-wrapper">
+    <div class="content-area">
+        <div class="container">
+            {% bootstrap_messages %}
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    <footer class="sg-footer">
+        <div class="container text-center">
+            <span class="brand-shield d-inline-flex mr-2" style="width:22px;height:22px;font-size:.65rem;border-radius:6px;vertical-align:middle;">
+                <i class="fas fa-shield-halved"></i>
+            </span>
+            <strong style="color:rgba(255,255,255,.8);">SpamGuard AI</strong>
+            &nbsp;&mdash;&nbsp; BERT-powered spam detection &nbsp;&middot;&nbsp;
+            Trained on 41,634 real emails &nbsp;&middot;&nbsp;
+            98% accuracy &nbsp;&middot;&nbsp;
+            &copy; 2026
+        </div>
+    </footer>
+</div>
+
+{% bootstrap_javascript jquery='full' %}
+{% block extra_js %}{% endblock %}
+</body>
+</html>

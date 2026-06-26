@@ -1,0 +1,730 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Classify Email{% endblock %}
+
+{% block extra_head %}
+<style>
+    .classify-hero {
+        background: linear-gradient(135deg, #0a0a0a 0%, #111827 100%);
+        border-radius: 16px;
+        padding: 1.75rem 2rem;
+        margin-bottom: 1.5rem;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    .classify-hero h1 { font-size: 1.375rem; font-weight: 800; color: #fff; margin: 0 0 .3rem; }
+    .classify-hero p { color: rgba(255,255,255,.6); font-size: .875rem; margin: 0; }
+
+    .section-card {
+        background: #fff;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 14px;
+        box-shadow: 0 1px 3px rgba(0,0,0,.06);
+        margin-bottom: 1rem;
+        overflow: hidden;
+        transition: border-color .2s;
+    }
+
+    .section-card:focus-within { border-color: #10b981; }
+
+    .section-toggle {
+        display: flex;
+        align-items: center;
+        gap: .65rem;
+        padding: 1rem 1.25rem;
+        cursor: pointer;
+        user-select: none;
+        font-size: .875rem;
+        font-weight: 500;
+        color: #374151;
+        text-decoration: none !important;
+        transition: background .15s;
+    }
+    .section-toggle:hover { background: #f8fafc; }
+
+    .section-toggle-icon {
+        width: 32px; height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: .8rem;
+        flex-shrink: 0;
+    }
+
+    .section-body { padding: 0 1.25rem 1.25rem; border-top: 1px solid #f1f5f9; }
+
+    .email-textarea {
+        width: 100%;
+        border: none;
+        outline: none;
+        resize: vertical;
+        font-size: .9rem;
+        font-family: 'Inter', sans-serif;
+        color: #1e293b;
+        padding: 1rem 1.25rem;
+        min-height: 220px;
+        background: transparent;
+        line-height: 1.65;
+    }
+    .email-textarea::placeholder { color: #cbd5e1; }
+
+    .textarea-card {
+        background: #fff;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 14px;
+        overflow: hidden;
+        transition: border-color .2s, box-shadow .2s;
+        margin-bottom: 1rem;
+    }
+    .textarea-card:focus-within {
+        border-color: #10b981;
+        box-shadow: 0 0 0 3px rgba(16,185,129,.08);
+    }
+
+    .textarea-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: .85rem 1.25rem;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .textarea-label { font-size: .875rem; font-weight: 600; color: #374151; display: flex; align-items: center; gap: .5rem; }
+
+    .example-btn {
+        padding: .3rem .75rem;
+        border-radius: 6px;
+        font-size: .775rem;
+        font-weight: 500;
+        border: 1.5px solid;
+        cursor: pointer;
+        transition: all .15s;
+        background: transparent;
+        font-family: 'Inter', sans-serif;
+    }
+    .example-btn.spam { border-color: #fca5a5; color: #dc2626; }
+    .example-btn.spam:hover { background: #fef2f2; }
+    .example-btn.ham  { border-color: #86efac; color: #16a34a; }
+    .example-btn.ham:hover  { background: #f0fdf4; }
+    .example-btn.clear { border-color: #cbd5e1; color: #64748b; }
+    .example-btn.clear:hover { background: #f8fafc; }
+
+    .classify-btn {
+        width: 100%;
+        padding: .9rem;
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        font-size: 1rem;
+        font-weight: 700;
+        font-family: 'Inter', sans-serif;
+        cursor: pointer;
+        transition: all .2s;
+        box-shadow: 0 4px 16px rgba(16,185,129,.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .6rem;
+        margin-bottom: 1.25rem;
+    }
+    .classify-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(16,185,129,.45); }
+    .classify-btn:disabled { opacity: .7; transform: none; cursor: not-allowed; }
+
+    /* Result card */
+    .result-card {
+        border-radius: 14px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        display: flex;
+        gap: 1.25rem;
+        align-items: flex-start;
+        animation: fadeInUp .3s ease both;
+    }
+    .result-card.spam { background: #fef2f2; border: 1.5px solid #fca5a5; }
+    .result-card.ham  { background: #f0fdf4; border: 1.5px solid #86efac; }
+    .result-card.warning-border { border-color: #fde68a !important; }
+
+    .result-icon {
+        width: 52px; height: 52px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        flex-shrink: 0;
+    }
+    .result-icon.spam { background: #fee2e2; color: #dc2626; }
+    .result-icon.ham  { background: #dcfce7; color: #16a34a; }
+
+    .result-label { font-size: 1.125rem; font-weight: 800; margin-bottom: .25rem; }
+    .result-label.spam { color: #b91c1c; }
+    .result-label.ham  { color: #15803d; }
+
+    .result-detail { font-size: .875rem; color: #374151; margin-bottom: .75rem; }
+
+    .result-note {
+        display: flex;
+        align-items: center;
+        gap: .4rem;
+        font-size: .8rem;
+        color: #64748b;
+        margin-top: .5rem;
+    }
+
+    .uncertainty-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        background: #fffbeb;
+        color: #92400e;
+        border: 1px solid #fde68a;
+        border-radius: 999px;
+        padding: .2rem .7rem;
+        font-size: .78rem;
+        font-weight: 600;
+        margin-top: .5rem;
+    }
+
+    /* Feedback card */
+    .feedback-card {
+        background: #fff;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 1.5rem;
+        text-align: center;
+        margin-bottom: 1rem;
+        animation: fadeInUp .3s ease .1s both;
+    }
+    .feedback-title { font-weight: 700; font-size: .9375rem; color: #1e293b; margin-bottom: 1rem; }
+
+    .feedback-btn {
+        padding: .6rem 1.5rem;
+        border-radius: 8px;
+        border: none;
+        font-size: .875rem;
+        font-weight: 600;
+        font-family: 'Inter', sans-serif;
+        cursor: pointer;
+        transition: all .2s;
+        display: inline-flex;
+        align-items: center;
+        gap: .45rem;
+    }
+    .feedback-btn.yes { background: #f0fdf4; color: #15803d; border: 1.5px solid #86efac; }
+    .feedback-btn.yes:hover { background: #dcfce7; }
+    .feedback-btn.no  { background: #fef2f2; color: #b91c1c; border: 1.5px solid #fca5a5; }
+    .feedback-btn.no:hover  { background: #fee2e2; }
+
+    /* Tips */
+    .tips-card {
+        background: #f8fafc;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 1.25rem 1.5rem;
+        margin-top: .5rem;
+    }
+    .tips-card h6 { font-size: .8125rem; font-weight: 700; color: #374151; margin-bottom: .75rem; display: flex; align-items: center; gap: .4rem; }
+    .tips-card li { font-size: .8125rem; color: #64748b; margin-bottom: .4rem; }
+
+    /* Form controls inside sections */
+    .section-body .form-control {
+        border: 1.5px solid #e5e7eb;
+        border-radius: 8px;
+        font-size: .875rem;
+        padding: .55rem .9rem;
+    }
+    .section-body label { font-size: .8rem; font-weight: 600; color: #374151; }
+    .section-body small.text-muted { font-size: .775rem; }
+
+    .custom-file-label { font-size: .875rem; border-radius: 8px; border-color: #e5e7eb; }
+    .custom-file-input:focus ~ .custom-file-label { border-color: #10b981; box-shadow: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-lg-8">
+
+    <!-- Hero -->
+    <div class="classify-hero animate-in">
+        <div>
+            <h1><i class="fas fa-magnifying-glass mr-2" style="color:#6ee7b7;"></i>Classify an Email</h1>
+            <p>Paste email content below. AI will detect spam vs legitimate in under 1 second.</p>
+        </div>
+        <div class="d-flex" style="gap:.5rem;">
+            <span class="sg-badge spam"><i class="fas fa-triangle-exclamation"></i> SPAM</span>
+            <span class="sg-badge ham"><i class="fas fa-circle-check"></i> HAM</span>
+        </div>
+    </div>
+
+    <!-- Header Signals -->
+    <div class="section-card animate-in" style="animation-delay:.05s;">
+        <a data-toggle="collapse" href="#headerSignals" class="section-toggle">
+            <span class="section-toggle-icon" style="background:#ecfdf5;color:#059669;">
+                <i class="fas fa-lock"></i>
+            </span>
+            <span>Email Authentication Signals</span>
+            <small class="ml-1 text-muted">(optional — improves accuracy)</small>
+            <i class="fas fa-chevron-down ml-auto text-muted" style="font-size:.75rem;"></i>
+        </a>
+        <div id="headerSignals" class="collapse">
+            <div class="section-body pt-3">
+                <div class="row">
+                    <div class="col-md-5">
+                        <div class="form-group mb-2">
+                            <label><i class="fas fa-at mr-1"></i> Sender Email</label>
+                            <input type="email" id="senderEmail" class="form-control"
+                                   placeholder="sender@domain.com">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group mb-2">
+                            <label><i class="fas fa-shield mr-1"></i> SPF Result</label>
+                            <select id="spfResult" class="form-control">
+                                <option value="">Unknown</option>
+                                <option value="true">Pass ✓</option>
+                                <option value="false">Fail ✗</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group mb-2">
+                            <label><i class="fas fa-signature mr-1"></i> DKIM Result</label>
+                            <select id="dkimResult" class="form-control">
+                                <option value="">Unknown</option>
+                                <option value="true">Pass ✓</option>
+                                <option value="false">Fail ✗</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <small class="text-muted">
+                    <i class="fas fa-circle-info mr-1"></i>
+                    Find SPF/DKIM in your email client under "Show original" or "View source".
+                    When both fail, spam probability is boosted automatically.
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attachment OCR -->
+    <div class="section-card animate-in" style="animation-delay:.08s;">
+        <a data-toggle="collapse" href="#attachmentSection" class="section-toggle">
+            <span class="section-toggle-icon" style="background:#f0f9ff;color:#0369a1;">
+                <i class="fas fa-file-image"></i>
+            </span>
+            <span>Upload Image / PDF Attachment</span>
+            <small class="ml-1 text-muted">(OCR — extracts text automatically)</small>
+            <i class="fas fa-chevron-down ml-auto text-muted" style="font-size:.75rem;"></i>
+        </a>
+        <div id="attachmentSection" class="collapse">
+            <div class="section-body pt-3">
+                <div class="custom-file mb-2">
+                    <input type="file" class="custom-file-input" id="attachmentFile"
+                           accept=".pdf,.png,.jpg,.jpeg,.tiff,.bmp,.gif,.webp">
+                    <label class="custom-file-label" for="attachmentFile">Choose image or PDF…</label>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-primary mt-2" onclick="extractFromFile()"
+                        style="border-radius:8px;font-size:.8125rem;">
+                    <i class="fas fa-wand-magic-sparkles mr-1"></i> Extract Text from File
+                </button>
+                <div id="ocrStatus" class="mt-2"></div>
+                <small class="text-muted d-block mt-1">
+                    <i class="fas fa-circle-info mr-1"></i>
+                    Extracted text is appended to the email body for classification.
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Email Textarea -->
+    <div class="textarea-card animate-in" style="animation-delay:.1s;">
+        <div class="textarea-header">
+            <div class="textarea-label">
+                <i class="fas fa-envelope-open-text" style="color:#10b981;"></i>
+                Email Content
+            </div>
+            <div style="display:flex;gap:.4rem;">
+                <button class="example-btn spam" onclick="loadExample('spam')" title="Load spam example">
+                    <i class="fas fa-bug mr-1"></i> Spam example
+                </button>
+                <button class="example-btn ham" onclick="loadExample('ham')" title="Load ham example">
+                    <i class="fas fa-check mr-1"></i> Ham example
+                </button>
+                <button class="example-btn clear" onclick="clearAll()" title="Clear">
+                    <i class="fas fa-trash mr-1"></i> Clear
+                </button>
+            </div>
+        </div>
+        <textarea id="emailText" class="email-textarea"
+                  placeholder="Paste the full email here...&#10;&#10;Subject: Your email subject&#10;From: sender@example.com&#10;&#10;Email body text..."></textarea>
+        <div style="padding:.5rem 1.25rem;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;">
+            <small class="text-muted" style="font-size:.775rem;">
+                Include subject + body for best accuracy.
+            </small>
+            <small id="charCounter" class="char-counter text-muted" style="font-size:.775rem;">0 / 50,000</small>
+        </div>
+    </div>
+
+    <!-- Classify Button -->
+    <button id="classifyButton" class="classify-btn animate-in" style="animation-delay:.15s;">
+        <i class="fas fa-bolt"></i> Classify Now
+    </button>
+
+    <!-- Result -->
+    <div id="resultCard" style="display:none;">
+        <div id="resultAlert" class="result-card">
+            <div id="resultIcon" class="result-icon"></div>
+            <div style="flex:1;min-width:0;">
+                <div id="resultLabel" class="result-label"></div>
+                <div id="resultDetail" class="result-detail"></div>
+                <div class="confidence-bar mb-1" style="height:8px;">
+                    <div id="confidenceBar" class="progress-bar" role="progressbar"></div>
+                </div>
+                <small id="confidenceText" class="text-muted" style="font-size:.8rem;"></small>
+                <div id="headerAdjustedNote" class="result-note" style="display:none;">
+                    <i class="fas fa-circle-info text-primary"></i>
+                    Confidence adjusted based on SPF/DKIM authentication signals.
+                </div>
+                <div id="ruleAppliedNote" class="result-note" style="display:none;">
+                    <i class="fas fa-filter" style="color:#0369a1;"></i>
+                    Classified by your <a href="{% url 'filter_rules' %}" style="color:#0369a1;">filter rule</a>, not the AI model.
+                </div>
+                <div id="ocrExtractedNote" class="result-note" style="display:none;">
+                    <i class="fas fa-file-image" style="color:#10b981;"></i>
+                    Text extracted from uploaded attachment via OCR.
+                </div>
+                <div id="uncertainNote" style="display:none;margin-top:.5rem;">
+                    <span class="uncertainty-badge">
+                        <i class="fas fa-triangle-exclamation"></i> Low confidence — unusual pattern
+                    </span>
+                    <div class="result-note mt-1">
+                        This email has patterns the model hasn't seen often. Use the feedback below to help improve future accuracy.
+                    </div>
+                </div>
+                <div id="languageBadge" style="display:none;margin-top:.5rem;">
+                    <small class="text-muted" style="font-size:.8rem;">
+                        <i class="fas fa-globe mr-1"></i>
+                        Detected language: <strong id="langCode"></strong>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feedback -->
+    <div id="feedbackCard" class="feedback-card" style="display:none;">
+        <div class="feedback-title">
+            <i class="fas fa-star mr-2" style="color:#f59e0b;"></i>
+            Was this prediction correct?
+        </div>
+        <div style="display:flex;justify-content:center;gap:.75rem;">
+            <button class="feedback-btn yes" onclick="submitFeedback(true)">
+                <i class="fas fa-thumbs-up"></i> Yes, correct
+            </button>
+            <button class="feedback-btn no" onclick="submitFeedback(false)">
+                <i class="fas fa-thumbs-down"></i> No, it's wrong
+            </button>
+        </div>
+        <div id="userCommentGroup" class="mt-3 text-left" style="display:none;max-width:400px;margin:1rem auto 0;">
+            <label style="font-size:.8rem;font-weight:600;color:#374151;">
+                What should it be? <span style="color:#9ca3af;font-weight:400;">(optional)</span>
+            </label>
+            <textarea id="userComment" class="form-control" rows="2"
+                      style="font-size:.875rem;border-radius:8px;"
+                      placeholder="e.g. 'This is actually ham — it's from my bank'"></textarea>
+        </div>
+        <div id="feedbackMessage" class="mt-3"></div>
+    </div>
+
+    <!-- Tips -->
+    <div class="tips-card animate-in" style="animation-delay:.2s;">
+        <h6><i class="fas fa-lightbulb" style="color:#f59e0b;"></i> Tips for best results</h6>
+        <ul class="mb-0 pl-3">
+            <li>Include the <strong>full email body</strong>, not just the subject line.</li>
+            <li>Add SPF/DKIM signals above when available — they boost accuracy.</li>
+            <li>Use <a href="{% url 'filter_rules' %}" style="color:#10b981;">Filter Rules</a> to instantly whitelist trusted senders or blacklist spammers.</li>
+            <li>Your feedback (👍 / 👎) actively trains the AI model over time.</li>
+        </ul>
+    </div>
+
+</div>
+</div>
+
+<script>
+const EXAMPLES = {
+    spam: `Subject: CONGRATULATIONS!! You Have Won £1,000,000!!!
+
+Dear Winner,
+
+You have been SELECTED as the LUCKY WINNER of our International Lottery Programme!
+To claim your prize of ONE MILLION POUNDS (£1,000,000), you MUST reply within 48 HOURS.
+
+Send the following to claim@prize-lottery.net:
+- Full Name
+- Bank Account Details
+- Mobile Number
+
+This is NOT a scam! Click here: http://claim-prize-now.biz/win
+
+ACT NOW before your prize expires!
+Sincerely,
+Mr. James Wilson
+International Prize Coordinator`,
+
+    ham: `Subject: Team Meeting — Thursday 3pm
+
+Hi everyone,
+
+Just a reminder that our weekly team sync is on Thursday at 3pm in Conference Room B.
+
+Agenda:
+1. Q3 progress update
+2. New feature roadmap discussion
+3. AOB
+
+Please come prepared with your team's status update. The meeting should be about 45 minutes.
+
+Let me know if you can't make it.
+
+Best,
+Sarah`
+};
+
+let classificationId = null;
+const emailTextarea    = document.getElementById('emailText');
+const charCounter      = document.getElementById('charCounter');
+const classifyButton   = document.getElementById('classifyButton');
+const resultCard       = document.getElementById('resultCard');
+const resultAlert      = document.getElementById('resultAlert');
+const resultIcon       = document.getElementById('resultIcon');
+const resultLabel      = document.getElementById('resultLabel');
+const resultDetail     = document.getElementById('resultDetail');
+const confidenceBar    = document.getElementById('confidenceBar');
+const confidenceText   = document.getElementById('confidenceText');
+const feedbackCard     = document.getElementById('feedbackCard');
+const feedbackMessage  = document.getElementById('feedbackMessage');
+const userCommentGroup = document.getElementById('userCommentGroup');
+const userComment      = document.getElementById('userComment');
+const headerAdjNote    = document.getElementById('headerAdjustedNote');
+const ruleAppliedNote  = document.getElementById('ruleAppliedNote');
+const ocrExtractedNote = document.getElementById('ocrExtractedNote');
+const uncertainNote    = document.getElementById('uncertainNote');
+const languageBadge    = document.getElementById('languageBadge');
+const langCode         = document.getElementById('langCode');
+const ocrStatus        = document.getElementById('ocrStatus');
+
+const LANG_NAMES = {
+    en:'English', fr:'French', ar:'Arabic', es:'Spanish', de:'German',
+    zh:'Chinese', pt:'Portuguese', ru:'Russian', it:'Italian', nl:'Dutch',
+    ja:'Japanese', ko:'Korean', tr:'Turkish', pl:'Polish', sv:'Swedish',
+};
+
+emailTextarea.addEventListener('input', () => {
+    const len = emailTextarea.value.length;
+    charCounter.textContent = `${len.toLocaleString()} / 50,000`;
+    charCounter.className = 'char-counter ' + (len > 45000 ? 'limit' : len > 35000 ? 'warn' : 'text-muted');
+});
+
+function loadExample(type) {
+    emailTextarea.value = EXAMPLES[type];
+    emailTextarea.dispatchEvent(new Event('input'));
+    resetResult();
+}
+
+function clearAll() {
+    emailTextarea.value = '';
+    emailTextarea.dispatchEvent(new Event('input'));
+    document.getElementById('senderEmail').value = '';
+    document.getElementById('spfResult').value = '';
+    document.getElementById('dkimResult').value = '';
+    resetResult();
+}
+
+function resetResult() {
+    resultCard.style.display   = 'none';
+    feedbackCard.style.display = 'none';
+    feedbackMessage.innerHTML  = '';
+    classificationId           = null;
+}
+
+async function extractFromFile() {
+    const fileInput = document.getElementById('attachmentFile');
+    if (!fileInput.files.length) {
+        ocrStatus.innerHTML = '<small style="color:#d97706;"><i class="fas fa-triangle-exclamation mr-1"></i>Please choose a file first.</small>';
+        return;
+    }
+    ocrStatus.innerHTML = '<small style="color:#64748b;"><i class="fas fa-spinner fa-spin mr-1"></i>Extracting text…</small>';
+    const formData = new FormData();
+    formData.append('attachment', fileInput.files[0]);
+    try {
+        const resp = await fetch('/api/ml/extract-text/', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+            body: formData,
+        });
+        const data = await resp.json();
+        if (resp.ok && data.extracted_text) {
+            const current = emailTextarea.value.trim();
+            emailTextarea.value = current ? current + '\n\n' + data.extracted_text : data.extracted_text;
+            emailTextarea.dispatchEvent(new Event('input'));
+            const lang = data.detected_language && data.detected_language !== 'unknown'
+                ? ` (${LANG_NAMES[data.detected_language] || data.detected_language})`
+                : '';
+            ocrStatus.innerHTML = `<small style="color:#16a34a;"><i class="fas fa-check mr-1"></i>Extracted ${data.char_count.toLocaleString()} characters${lang}.</small>`;
+        } else {
+            ocrStatus.innerHTML = `<small style="color:#dc2626;"><i class="fas fa-xmark mr-1"></i>${data.error || 'No text found.'}</small>`;
+        }
+    } catch (err) {
+        ocrStatus.innerHTML = '<small style="color:#dc2626;">Network error during extraction.</small>';
+    }
+}
+
+classifyButton.addEventListener('click', async () => {
+    const emailText = emailTextarea.value.trim();
+    if (!emailText) {
+        showToast('Please enter or paste email text first.', 'warning');
+        return;
+    }
+    if (emailText.length > 50000) {
+        showToast('Email text exceeds the 50,000 character limit.', 'danger');
+        return;
+    }
+
+    resetResult();
+    classifyButton.disabled = true;
+    classifyButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Classifying…';
+
+    const payload = { email_text: emailText };
+    const senderEmail = document.getElementById('senderEmail').value.trim();
+    const spfVal      = document.getElementById('spfResult').value;
+    const dkimVal     = document.getElementById('dkimResult').value;
+    if (senderEmail) payload.sender_email = senderEmail;
+    if (spfVal  !== '') payload.spf_pass  = spfVal  === 'true';
+    if (dkimVal !== '') payload.dkim_pass = dkimVal === 'true';
+
+    try {
+        const response = await fetch('/api/ml/predict/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+            body: JSON.stringify(payload),
+        });
+        const data = await response.json();
+        if (response.ok) {
+            classificationId = data.classification_id;
+            showResult(data);
+            feedbackCard.style.display = 'block';
+        } else {
+            showError(data.error || 'Classification failed. Please try again.');
+        }
+    } catch (err) {
+        showError('Network error. Please check your connection.');
+    } finally {
+        classifyButton.disabled = false;
+        classifyButton.innerHTML = '<i class="fas fa-bolt"></i> Classify Now';
+    }
+});
+
+function showResult(data) {
+    const isSpam = data.prediction === 'spam';
+    const pct    = (data.confidence * 100).toFixed(1);
+
+    resultAlert.className = `result-card ${isSpam ? 'spam' : 'ham'}`;
+    if (data.uncertain) resultAlert.classList.add('warning-border');
+
+    resultIcon.className = `result-icon ${isSpam ? 'spam' : 'ham'}`;
+    resultIcon.innerHTML = isSpam
+        ? '<i class="fas fa-triangle-exclamation"></i>'
+        : '<i class="fas fa-circle-check"></i>';
+
+    resultLabel.className = `result-label ${isSpam ? 'spam' : 'ham'}`;
+    resultLabel.textContent = isSpam ? 'SPAM DETECTED' : 'LEGITIMATE EMAIL (Ham)';
+
+    resultDetail.textContent = isSpam
+        ? 'This email shows characteristics of spam or phishing. Do not click any links or share personal information.'
+        : 'This email appears to be legitimate. Always stay cautious with unexpected attachments.';
+
+    confidenceBar.style.width = `${pct}%`;
+    confidenceBar.className   = `progress-bar ${isSpam ? 'bg-danger' : 'bg-success'}`;
+    confidenceText.textContent = `Confidence: ${pct}%`;
+
+    headerAdjNote.style.display    = data.header_adjusted ? 'flex' : 'none';
+    ruleAppliedNote.style.display  = data.rule_applied    ? 'flex' : 'none';
+    ocrExtractedNote.style.display = data.ocr_extracted   ? 'flex' : 'none';
+    uncertainNote.style.display    = data.uncertain       ? 'block' : 'none';
+
+    if (data.detected_language && data.detected_language !== 'unknown') {
+        langCode.textContent = LANG_NAMES[data.detected_language] || data.detected_language.toUpperCase();
+        languageBadge.style.display = 'block';
+    } else {
+        languageBadge.style.display = 'none';
+    }
+
+    if (isSpam) resultAlert.classList.add('badge-spam-pulse');
+    resultCard.style.display = 'block';
+    resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function showError(msg) {
+    resultAlert.className = 'result-card';
+    resultAlert.style.background = '#fef2f2';
+    resultAlert.style.border = '1.5px solid #fca5a5';
+    resultAlert.innerHTML = `<div style="color:#b91c1c;font-size:.9rem;"><i class="fas fa-circle-xmark mr-2"></i>${msg}</div>`;
+    resultCard.style.display = 'block';
+}
+
+function showToast(msg, type) {
+    // simple inline alert
+    const colors = { warning: '#fffbeb', danger: '#fef2f2' };
+    const textColors = { warning: '#92400e', danger: '#b91c1c' };
+    resultAlert.className = 'result-card';
+    resultAlert.style.background = colors[type] || '#f8fafc';
+    resultAlert.style.border = '1.5px solid #e2e8f0';
+    resultAlert.innerHTML = `<div style="color:${textColors[type]||'#374151'};font-size:.9rem;"><i class="fas fa-triangle-exclamation mr-2"></i>${msg}</div>`;
+    resultCard.style.display = 'block';
+}
+
+document.getElementById('feedbackCard').querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => { userCommentGroup.style.display = 'block'; });
+});
+
+async function submitFeedback(isCorrect) {
+    if (!classificationId) return;
+    const feedbackButtons = feedbackCard.querySelectorAll('button');
+    feedbackButtons.forEach(b => b.disabled = true);
+    feedbackMessage.innerHTML = '<small style="color:#64748b;"><i class="fas fa-spinner fa-spin mr-1"></i>Submitting…</small>';
+    try {
+        const response = await fetch(`/core/feedback/${classificationId}/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+            body: JSON.stringify({ is_correct: isCorrect, user_comment: userComment.value.trim() }),
+        });
+        const data = await response.json();
+        if (response.ok) {
+            feedbackMessage.innerHTML = '<div class="sg-badge ham" style="font-size:.85rem;padding:.4rem 1rem;"><i class="fas fa-check"></i> Thank you! Your feedback helps improve the model.</div>';
+            feedbackCard.querySelectorAll('button').forEach(b => b.style.display = 'none');
+            userCommentGroup.style.display = 'none';
+        } else {
+            feedbackMessage.innerHTML = `<small style="color:#d97706;">${data.message || 'Could not save feedback.'}</small>`;
+            feedbackButtons.forEach(b => b.disabled = false);
+        }
+    } catch (err) {
+        feedbackMessage.innerHTML = '<small style="color:#dc2626;">Network error while submitting feedback.</small>';
+        feedbackButtons.forEach(b => b.disabled = false);
+    }
+}
+
+// Update custom file input label
+document.getElementById('attachmentFile').addEventListener('change', function() {
+    const label = this.nextElementSibling;
+    label.textContent = this.files.length ? this.files[0].name : 'Choose image or PDF…';
+});
+</script>
+{% endblock %}

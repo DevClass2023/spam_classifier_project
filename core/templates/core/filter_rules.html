@@ -1,0 +1,279 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Filter Rules{% endblock %}
+
+{% block extra_head %}
+<style>
+    .rules-hero {
+        background: linear-gradient(135deg, #0a0a0a 0%, #111827 100%);
+        border-radius: 16px;
+        padding: 1.75rem 2rem;
+        margin-bottom: 1.5rem;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    .rules-hero h1 { font-size: 1.375rem; font-weight: 800; color: #fff; margin: 0 0 .3rem; }
+    .rules-hero p { color: rgba(255,255,255,.6); font-size: .875rem; margin: 0; }
+
+    .rule-type-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: .3rem;
+        padding: .2rem .65rem;
+        border-radius: 999px;
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .02em;
+    }
+    .rule-type-pill.blacklist { background: #fef2f2; color: #dc2626; border: 1px solid #fca5a5; }
+    .rule-type-pill.whitelist { background: #f0fdf4; color: #16a34a; border: 1px solid #86efac; }
+
+    .status-dot {
+        display: inline-block;
+        width: 7px; height: 7px;
+        border-radius: 50%;
+        margin-right: .4rem;
+    }
+    .status-dot.active   { background: #16a34a; box-shadow: 0 0 0 3px rgba(22,163,74,.15); }
+    .status-dot.inactive { background: #94a3b8; }
+
+    .rule-row td { vertical-align: middle; }
+    .rule-row.inactive { opacity: .6; }
+
+    .action-btn {
+        padding: .3rem .7rem;
+        border-radius: 6px;
+        font-size: .775rem;
+        font-weight: 500;
+        border: 1.5px solid;
+        cursor: pointer;
+        background: transparent;
+        font-family: 'Inter', sans-serif;
+        transition: all .15s;
+        display: inline-flex;
+        align-items: center;
+        gap: .3rem;
+    }
+    .action-btn.pause   { border-color: #fde68a; color: #92400e; }
+    .action-btn.pause:hover   { background: #fffbeb; }
+    .action-btn.activate { border-color: #86efac; color: #15803d; }
+    .action-btn.activate:hover { background: #f0fdf4; }
+    .action-btn.delete  { border-color: #fca5a5; color: #dc2626; }
+    .action-btn.delete:hover  { background: #fef2f2; }
+
+    .add-rule-card { position: sticky; top: 85px; }
+
+    .form-select, .add-rule-card .form-control {
+        border: 1.5px solid #e5e7eb;
+        border-radius: 8px;
+        padding: .6rem .9rem;
+        font-size: .875rem;
+        font-family: 'Inter', sans-serif;
+        color: #111827;
+        width: 100%;
+        transition: border-color .2s, box-shadow .2s;
+        background: #fff;
+    }
+    .form-select:focus, .add-rule-card .form-control:focus {
+        outline: none;
+        border-color: #10b981;
+        box-shadow: 0 0 0 3px rgba(16,185,129,.1);
+    }
+
+    .how-card {
+        background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
+        border: 1.5px solid #a7f3d0;
+        border-radius: 14px;
+        padding: 1.25rem 1.5rem;
+        margin-top: 1rem;
+    }
+    .how-card h6 { font-size: .875rem; font-weight: 700; color: #065f46; margin-bottom: .75rem; }
+    .how-card li { font-size: .8125rem; color: #374151; margin-bottom: .5rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Hero -->
+<div class="rules-hero animate-in">
+    <div>
+        <h1><i class="fas fa-filter mr-2" style="color:#6ee7b7;"></i>Spam Filter Rules</h1>
+        <p>Create custom rules that override the AI — instant classification without running the model.</p>
+    </div>
+    <a href="{% url 'dashboard' %}" class="btn btn-sm"
+       style="background:rgba(255,255,255,.08);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.15);border-radius:8px;">
+        <i class="fas fa-arrow-left mr-1"></i> Dashboard
+    </a>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show animate-in mb-3" role="alert">
+        {{ message }}
+        <button type="button" class="close" data-dismiss="alert" style="color:inherit;">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+    {% endfor %}
+{% endif %}
+
+<div class="row">
+    <!-- Add Rule -->
+    <div class="col-md-5 mb-4">
+        <div class="sg-card add-rule-card animate-in" style="animation-delay:.05s;">
+            <div class="sg-card-header">
+                <span style="width:30px;height:30px;background:#ecfdf5;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#059669;font-size:.8rem;">
+                    <i class="fas fa-plus"></i>
+                </span>
+                Add New Rule
+            </div>
+            <div class="sg-card-body">
+                <form method="post" action="{% url 'add_filter_rule' %}">
+                    {% csrf_token %}
+
+                    <div class="form-group mb-3">
+                        <label style="font-size:.8125rem;font-weight:600;color:#374151;margin-bottom:.4rem;display:block;">
+                            Action
+                        </label>
+                        {{ form.rule_type }}
+                        <small class="text-muted d-block mt-1" style="font-size:.775rem;">
+                            <strong>Blacklist</strong> = auto-classify as spam &nbsp;&middot;&nbsp;
+                            <strong>Whitelist</strong> = auto-classify as safe
+                        </small>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label style="font-size:.8125rem;font-weight:600;color:#374151;margin-bottom:.4rem;display:block;">
+                            Match On
+                        </label>
+                        {{ form.rule_category }}
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label style="font-size:.8125rem;font-weight:600;color:#374151;margin-bottom:.4rem;display:block;">
+                            Value
+                        </label>
+                        {{ form.value }}
+                        {% if form.value.help_text %}
+                        <small class="text-muted d-block mt-1" style="font-size:.775rem;">{{ form.value.help_text }}</small>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <i class="fas fa-plus mr-1"></i> Add Rule
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="how-card animate-in" style="animation-delay:.1s;">
+            <h6><i class="fas fa-circle-info mr-1"></i> How rules work</h6>
+            <ul class="mb-0 pl-3">
+                <li><strong>Rules run before the AI.</strong> If a rule matches, the email is instantly classified.</li>
+                <li>Whitelist rules always win over blacklist rules if both match.</li>
+                <li>Keyword matching is <strong>case-insensitive</strong>.</li>
+                <li>You can pause a rule at any time without deleting it.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Rules List -->
+    <div class="col-md-7 mb-4">
+        <div class="sg-card animate-in" style="animation-delay:.08s;">
+            <div class="sg-card-header">
+                <span style="width:30px;height:30px;background:#f0fdf4;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#16a34a;font-size:.8rem;">
+                    <i class="fas fa-list"></i>
+                </span>
+                Active &amp; Paused Rules
+                <span class="ml-auto" style="background:#f1f5f9;color:#64748b;font-size:.75rem;font-weight:500;padding:.2rem .65rem;border-radius:999px;">
+                    {{ rules.count }} total
+                </span>
+            </div>
+
+            {% if rules %}
+            <div class="table-responsive">
+                <table class="sg-table">
+                    <thead>
+                        <tr>
+                            <th>Action</th>
+                            <th>Match On</th>
+                            <th>Value</th>
+                            <th>Status</th>
+                            <th style="text-align:right;">Controls</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rule in rules %}
+                        <tr class="rule-row {% if not rule.is_active %}inactive{% endif %}">
+                            <td>
+                                <span class="rule-type-pill {% if rule.rule_type == 'blacklist' %}blacklist{% else %}whitelist{% endif %}">
+                                    {% if rule.rule_type == 'blacklist' %}
+                                        <i class="fas fa-ban"></i>
+                                    {% else %}
+                                        <i class="fas fa-check-circle"></i>
+                                    {% endif %}
+                                    {{ rule.get_rule_type_display }}
+                                </span>
+                            </td>
+                            <td style="font-size:.85rem;color:#374151;">{{ rule.get_rule_category_display }}</td>
+                            <td>
+                                <code style="background:#f1f5f9;color:#059669;padding:.15rem .5rem;border-radius:6px;font-size:.82rem;">
+                                    {{ rule.value }}
+                                </code>
+                            </td>
+                            <td>
+                                {% if rule.is_active %}
+                                    <span style="font-size:.8rem;color:#15803d;font-weight:500;">
+                                        <span class="status-dot active"></span>Active
+                                    </span>
+                                {% else %}
+                                    <span style="font-size:.8rem;color:#64748b;font-weight:500;">
+                                        <span class="status-dot inactive"></span>Paused
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td style="text-align:right;white-space:nowrap;">
+                                <form method="post" action="{% url 'toggle_filter_rule' rule.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit"
+                                            class="action-btn {% if rule.is_active %}pause{% else %}activate{% endif %}">
+                                        {% if rule.is_active %}
+                                            <i class="fas fa-pause"></i> Pause
+                                        {% else %}
+                                            <i class="fas fa-play"></i> Activate
+                                        {% endif %}
+                                    </button>
+                                </form>
+                                <form method="post" action="{% url 'delete_filter_rule' rule.id %}" class="d-inline ml-1"
+                                      onsubmit="return confirm('Delete rule for \'{{ rule.value }}\'?')">
+                                    {% csrf_token %}
+                                    <button type="submit" class="action-btn delete">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="sg-card-body text-center py-5">
+                <div style="width:60px;height:60px;background:#f1f5f9;border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;font-size:1.5rem;color:#94a3b8;">
+                    <i class="fas fa-filter"></i>
+                </div>
+                <h6 style="color:#374151;font-weight:700;margin-bottom:.4rem;">No rules yet</h6>
+                <p style="color:#64748b;font-size:.875rem;margin:0;">
+                    Add your first blacklist or whitelist rule using the form on the left.
+                </p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,330 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- Welcome Banner -->
+<div class="sg-welcome-banner animate-in mb-4">
+    <div class="d-flex align-items-center justify-content-between flex-wrap" style="gap:1rem;">
+        <div class="d-flex align-items-center" style="gap:1rem;">
+            <div class="welcome-avatar">{{ user.username|slice:":1"|upper }}</div>
+            <div>
+                <h1 class="welcome-title">Welcome back, {{ user.username }}!</h1>
+                <p class="welcome-sub">Here's your spam protection overview.</p>
+            </div>
+        </div>
+        <div class="d-flex" style="gap:.75rem;">
+            <a href="{% url 'classify_email' %}" class="btn btn-primary">
+                <i class="fas fa-bolt mr-1"></i> Classify Email
+            </a>
+            <a href="{% url 'filter_rules' %}" class="btn btn-outline-secondary">
+                <i class="fas fa-filter mr-1"></i> Filter Rules
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="stat-card total animate-in" style="animation-delay:.05s">
+            <div class="stat-icon indigo"><i class="fas fa-envelope"></i></div>
+            <div class="stat-value">{{ total }}</div>
+            <div class="stat-label">Total Classified</div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="stat-card spam-card animate-in" style="animation-delay:.1s">
+            <div class="stat-icon red"><i class="fas fa-triangle-exclamation"></i></div>
+            <div class="stat-value" style="color:#dc2626;">{{ spam_count }}</div>
+            <div class="stat-label">Spam Detected</div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="stat-card ham-card animate-in" style="animation-delay:.15s">
+            <div class="stat-icon green"><i class="fas fa-circle-check"></i></div>
+            <div class="stat-value" style="color:#16a34a;">{{ ham_count }}</div>
+            <div class="stat-label">Legitimate (Ham)</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+{% if total %}
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="sg-card animate-in" style="animation-delay:.18s;padding:1.25rem;">
+            <div style="font-size:.8125rem;font-weight:600;color:#374151;margin-bottom:.75rem;display:flex;align-items:center;gap:.4rem;">
+                <i class="fas fa-chart-pie text-primary"></i> Spam vs Ham
+            </div>
+            <canvas id="pieChart" height="180"></canvas>
+        </div>
+    </div>
+    <div class="col-md-8 mb-3">
+        <div class="sg-card animate-in" style="animation-delay:.2s;padding:1.25rem;">
+            <div style="font-size:.8125rem;font-weight:600;color:#374151;margin-bottom:.75rem;display:flex;align-items:center;gap:.4rem;">
+                <i class="fas fa-chart-bar text-primary"></i> Last 14 Days
+            </div>
+            <canvas id="barChart" height="120"></canvas>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Classification History -->
+<div class="sg-card animate-in" style="animation-delay:.2s;">
+    <div class="sg-card-header">
+        <i class="fas fa-clock-rotate-left text-primary"></i>
+        Classification History
+        {% if total %}
+            <span class="ml-auto" style="font-size:.8rem;font-weight:400;color:#64748b;">
+                {{ total }} total
+            </span>
+        {% endif %}
+    </div>
+
+    {% if classifications %}
+    <div class="table-responsive">
+        <table class="sg-table">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Email Snippet</th>
+                    <th>Result</th>
+                    <th>Confidence</th>
+                    <th>Source</th>
+                    <th>Feedback</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in classifications %}
+                <tr>
+                    <td style="white-space:nowrap;color:#64748b;font-size:.8rem;">
+                        <i class="fas fa-clock" style="opacity:.5;margin-right:.3rem;"></i>
+                        {{ c.timestamp|date:"M d, H:i" }}
+                    </td>
+                    <td style="max-width:280px;">
+                        <span style="color:#374151;">{{ c.email_text|truncatechars:75 }}</span>
+                    </td>
+                    <td>
+                        {% if c.classified_as == 'spam' %}
+                            <span class="sg-badge spam">
+                                <i class="fas fa-triangle-exclamation"></i> SPAM
+                            </span>
+                        {% else %}
+                            <span class="sg-badge ham">
+                                <i class="fas fa-circle-check"></i> HAM
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if c.rule_applied %}
+                            <span class="sg-badge rule"><i class="fas fa-filter"></i> Rule</span>
+                        {% else %}
+                            <div style="min-width:80px;">
+                                <div class="confidence-bar mb-1">
+                                    <div class="progress-bar {% if c.classified_as == 'spam' %}bg-danger{% else %}bg-success{% endif %}"
+                                         style="width:{{ c.prediction_confidence|mul:100|floatformat:0 }}%"></div>
+                                </div>
+                                <small style="color:#64748b;font-size:.75rem;">
+                                    {{ c.prediction_confidence|mul:100|floatformat:1 }}%
+                                </small>
+                            </div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if c.rule_applied %}
+                            <span style="font-size:.8rem;color:#0369a1;">
+                                <i class="fas fa-filter"></i> Rule
+                            </span>
+                        {% else %}
+                            <span style="font-size:.8rem;color:#10b981;">
+                                <i class="fas fa-robot"></i> AI Model
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if c.is_feedback_provided %}
+                            {% if c.feedback.is_correct %}
+                                <span class="sg-badge correct"><i class="fas fa-check"></i> Correct</span>
+                            {% else %}
+                                <span class="sg-badge incorrect"><i class="fas fa-times"></i> Wrong</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="sg-badge pending"><i class="fas fa-clock"></i> Pending</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="sg-card-body pt-0 border-top" style="border-color:#f1f5f9;">
+        <nav aria-label="Page navigation" class="mt-3">
+            <ul class="pagination justify-content-center mb-0" style="gap:.25rem;">
+                {% if classifications.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ classifications.previous_page_number }}"
+                           style="border-radius:8px;border-color:#e2e8f0;color:#10b981;">
+                            <i class="fas fa-chevron-left" style="font-size:.75rem;"></i>
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link" style="border-radius:8px;border-color:#e2e8f0;">
+                            <i class="fas fa-chevron-left" style="font-size:.75rem;"></i>
+                        </span>
+                    </li>
+                {% endif %}
+
+                {% for i in classifications.paginator.page_range %}
+                    {% if classifications.number == i %}
+                        <li class="page-item active">
+                            <span class="page-link"
+                                  style="border-radius:8px;background:#10b981;border-color:#10b981;">{{ i }}</span>
+                        </li>
+                    {% else %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ i }}"
+                               style="border-radius:8px;border-color:#e2e8f0;color:#374151;">{{ i }}</a>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if classifications.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ classifications.next_page_number }}"
+                           style="border-radius:8px;border-color:#e2e8f0;color:#10b981;">
+                            <i class="fas fa-chevron-right" style="font-size:.75rem;"></i>
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link" style="border-radius:8px;border-color:#e2e8f0;">
+                            <i class="fas fa-chevron-right" style="font-size:.75rem;"></i>
+                        </span>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+
+    {% else %}
+    <!-- Empty state -->
+    <div class="sg-card-body text-center py-5">
+        <div style="width:72px;height:72px;background:#ecfdf5;border-radius:20px;display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;font-size:1.75rem;color:#059669;">
+            <i class="fas fa-inbox"></i>
+        </div>
+        <h5 style="color:#1e293b;font-weight:700;margin-bottom:.5rem;">No emails classified yet</h5>
+        <p style="color:#64748b;font-size:.9rem;margin-bottom:1.5rem;">
+            Classify your first email to start seeing results here.
+        </p>
+        <a href="{% url 'classify_email' %}" class="btn btn-primary">
+            <i class="fas fa-bolt mr-1"></i> Classify Your First Email
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+    .sg-welcome-banner {
+        background: linear-gradient(135deg, #0a0a0a 0%, #111827 100%);
+        border-radius: 16px;
+        padding: 1.75rem 2rem;
+        color: #fff;
+    }
+    .welcome-avatar {
+        width: 52px; height: 52px;
+        background: linear-gradient(135deg, #10b981, #059669);
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.35rem;
+        font-weight: 800;
+        color: #fff;
+        flex-shrink: 0;
+    }
+    .welcome-title {
+        font-size: 1.375rem;
+        font-weight: 800;
+        color: #fff;
+        margin: 0 0 .2rem;
+    }
+    .welcome-sub {
+        color: rgba(255,255,255,.6);
+        font-size: .875rem;
+        margin: 0;
+    }
+    .btn-outline-secondary {
+        border-color: rgba(255,255,255,.2);
+        color: rgba(255,255,255,.8);
+        background: rgba(255,255,255,.05);
+    }
+    .btn-outline-secondary:hover {
+        background: rgba(255,255,255,.12);
+        color: #fff;
+        border-color: rgba(255,255,255,.3);
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+{% if total %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const LABELS = {{ chart_labels|safe }};
+const SPAM   = {{ chart_spam|safe }};
+const HAM    = {{ chart_ham|safe }};
+
+new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: {
+        labels: ['Spam', 'Ham'],
+        datasets: [{
+            data: [{{ spam_count }}, {{ ham_count }}],
+            backgroundColor: ['#dc2626','#10b981'],
+            borderColor: ['#b91c1c','#059669'],
+            borderWidth: 2, hoverOffset: 6,
+        }]
+    },
+    options: {
+        responsive: true, cutout: '65%',
+        plugins: {
+            legend: { position:'bottom', labels:{ font:{family:'Inter',size:12}, padding:16 } },
+            tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} (${Math.round(ctx.raw/{{ total }}*100)}%)` } },
+        }
+    }
+});
+
+new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+        labels: LABELS,
+        datasets: [
+            { label:'Spam', data:SPAM, backgroundColor:'rgba(220,38,38,.75)', borderColor:'#b91c1c', borderWidth:1, borderRadius:4 },
+            { label:'Ham',  data:HAM,  backgroundColor:'rgba(16,185,129,.75)', borderColor:'#059669', borderWidth:1, borderRadius:4 },
+        ]
+    },
+    options: {
+        responsive: true,
+        interaction: { mode:'index', intersect:false },
+        plugins: { legend: { position:'top', labels:{ font:{family:'Inter',size:12}, padding:12 } } },
+        scales: {
+            x: { grid:{display:false}, ticks:{font:{family:'Inter',size:10}, maxRotation:45} },
+            y: { beginAtZero:true, grid:{color:'#f1f5f9'}, ticks:{font:{family:'Inter',size:11}, precision:0} },
+        }
+    }
+});
+</script>
+{% endif %}
+{% endblock %}
